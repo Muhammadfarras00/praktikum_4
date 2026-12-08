@@ -1,63 +1,59 @@
-// Langkah 6 — Halaman Keranjang
-// Halaman ini harus bereaksi saat data berubah, sehingga memakai Consumer.
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/cart_provider.dart';
+import '../utils/rupiah.dart';
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(cartProvider);
+    final total = ref.watch(cartTotalProvider);
+    final cart = ref.read(cartProvider.notifier);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Keranjang Saya')),
-      body: Consumer<CartProvider>(
-        builder: (context, cart, child) {
-          return Column(
-            children: [
-              Expanded(
-                child: cart.items.isEmpty
-                    ? const Center(child: Text('Keranjang kosong'))
-                    : ListView.builder(
-                        itemCount: cart.items.length,
-                        itemBuilder: (context, index) {
-                          final item = cart.items[index];
-                          return ListTile(
-                            title: Text(item.name),
-                            // TODO(Tugas 3 - wajib): Format Rupiah (sama seperti di Katalog).
-                            subtitle: Text('Rp ${item.price}'),
-                            // TODO(Tugas 1b - wajib): Hapus per item — bagian tampilan.
-                            // Tambahkan properti trailing berupa IconButton dengan
-                            // ikon tempat sampah (Icons.delete) yang memanggil
-                            // cart.removeItem(item). Selesai jika item hilang dari
-                            // daftar dan total harga ikut berkurang.
-                          );
-                        },
-                      ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(16),
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      // TODO(Tugas 3 - wajib): Format Rupiah untuk total harga.
-                      'Total: Rp ${cart.totalPrice}',
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    FilledButton(
-                      onPressed: cart.items.isEmpty ? null : cart.clearCart,
-                      child: const Text('Checkout'),
-                    ),
-                  ],
+      body: Column(
+        children: [
+          Expanded(
+            child: items.isEmpty
+                ? const Center(child: Text('Keranjang kosong'))
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      return ListTile(
+                        title: Text(item.name),
+                        subtitle: Text(rupiah.format(item.price)),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete),
+                          tooltip: 'Hapus',
+                          onPressed: () => cart.removeItem(item),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Total: ${rupiah.format(total)}',
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-              ),
-            ],
-          );
-        },
+                FilledButton(
+                  onPressed: items.isEmpty ? null : cart.clearCart,
+                  child: const Text('Checkout'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

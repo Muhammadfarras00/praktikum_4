@@ -1,4 +1,3 @@
-// Langkah 2 — Model Data
 class Item {
   final String name;
   final int price;

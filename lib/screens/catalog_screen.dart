@@ -1,13 +1,10 @@
-// Langkah 5 — Halaman Katalog
-// Memakai context.read karena hanya memanggil addItem,
-// tanpa perlu dibangun ulang saat data berubah.
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/item.dart';
 import '../providers/cart_provider.dart';
+import '../utils/rupiah.dart';
 
-class CatalogScreen extends StatelessWidget {
+class CatalogScreen extends ConsumerWidget {
   const CatalogScreen({super.key});
 
   static const List<Item> catalog = [
@@ -17,28 +14,21 @@ class CatalogScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // ref.watch: widget dibangun ulang saat keranjang berubah (untuk badge).
+    final count = ref.watch(cartProvider).length;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Katalog Barang'),
         actions: [
-          // TODO(Tugas 2 - wajib): Badge jumlah barang.
-          // Ganti IconButton di bawah dengan versi yang dibungkus
-          // Consumer<CartProvider>, lalu bungkus Icon dengan widget Badge:
-          //
-          // Consumer<CartProvider>(
-          //   builder: (context, cart, child) => IconButton(
-          //     onPressed: () => Navigator.pushNamed(context, '/cart'),
-          //     icon: Badge(
-          //       isLabelVisible: cart.items.isNotEmpty,
-          //       label: Text('${cart.items.length}'),
-          //       child: const Icon(Icons.shopping_cart),
-          //     ),
-          //   ),
-          // ),
           IconButton(
-            icon: const Icon(Icons.shopping_cart),
             onPressed: () => Navigator.pushNamed(context, '/cart'),
+            icon: Badge(
+              isLabelVisible: count > 0,
+              label: Text('$count'),
+              child: const Icon(Icons.shopping_cart),
+            ),
           ),
         ],
       ),
@@ -48,18 +38,12 @@ class CatalogScreen extends StatelessWidget {
           final item = catalog[index];
           return ListTile(
             title: Text(item.name),
-            // TODO(Tugas 3 - wajib): Format Rupiah.
-            // Ubah 'Rp 10000000' menjadi 'Rp 10.000.000'.
-            // Package intl sudah ada di pubspec.yaml. Langkah:
-            //   1. import 'package:intl/intl.dart';
-            //   2. NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0)
-            //          .format(item.price)
-            // Terapkan juga di cart_screen.dart (harga item dan total).
-            subtitle: Text('Rp ${item.price}'),
+            subtitle: Text(rupiah.format(item.price)),
             trailing: IconButton(
               icon: const Icon(Icons.add),
               onPressed: () {
-                context.read<CartProvider>().addItem(item);
+                // ref.read: hanya memanggil fungsi, tanpa mendengarkan.
+                ref.read(cartProvider.notifier).addItem(item);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('${item.name} ditambahkan!')),
                 );
